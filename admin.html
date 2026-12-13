@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Panel Maestro - Plataforma Estética</title>
-  <script src="https://cloudflare.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     body { font-family: 'Segoe UI', sans-serif; background: #1a1a2e; color: #fff; padding: 20px; text-align: center; }
     .box { background: #16213e; max-width: 450px; margin: auto; padding: 25px; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.4); }
@@ -20,7 +20,7 @@
     <h2>👑 Panel Maestro (Multi-Centro)</h2>
     <p style="font-size: 13px; color: #a0a0c0;">Da de alta un nuevo centro de estética y genera su QR exclusivo al instante.</p>
 
-    <input type="password" id="claveMaestra" placeholder="Contraseña Maestra (123456)">
+    <input type="password" id="claveMaestra" placeholder="Contraseña Maestra">
     <input type="text" id="nombre" placeholder="Nombre del Centro (ej. Estética Aura)">
     <input type="text" id="slug" placeholder="Identificador corto sin espacios (ej. aura)">
     <input type="url" id="urlGoogle" placeholder="Enlace directo de Reseñas de Google">
@@ -69,6 +69,5 @@
       new QRCode(qrDiv, { text: urlCliente, width: 220, height: 220 });
     }
   </script>
-</body
-  >
+</body>
 </html>

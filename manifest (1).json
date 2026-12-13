@@ -1,0 +1,9 @@
+{
+  "name": "Tarjeta VIP Centro de Estética",
+  "short_name": "Tarjeta VIP",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fdf8f5",
+  "theme_color": "#d4a373",
+  "icons": []
+}

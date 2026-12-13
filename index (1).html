@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tarjeta VIP - Fidelización</title>
+  <link rel="manifest" href="/manifest.json">
+  <style>
+    body { font-family: 'Segoe UI', sans-serif; background: #fdf8f5; color: #4a3f35; text-align: center; padding: 20px; margin: 0; }
+    .card { background: white; max-width: 400px; margin: 20px auto; padding: 25px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.06); }
+    .btn { background: #d4a373; color: white; border: none; padding: 15px 25px; border-radius: 12px; font-size: 16px; cursor: pointer; width: 100%; margin-top: 15px; font-weight: bold; }
+    .btn-sec { background: #eee; color: #4a3f35; font-size: 13px; padding: 10px; margin-top: 10px; }
+    input { width: 92%; padding: 12px; margin: 8px 0; border: 1px solid #ddd; border-radius: 10px; font-size: 15px; }
+    .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 20px 0; }
+    .sello { width: 55px; height: 55px; border-radius: 50%; border: 2px dashed #d4a373; display: flex; align-items: center; justify-content: center; margin: auto; font-weight: bold; font-size: 18px; }
+    .activo { background: #d4a373; color: white; border: none; }
+    .hidden { display: none; }
+    .premio-box { background: #fff7ed; border: 1px solid #fed7aa; padding: 10px; border-radius: 10px; font-size: 14px; margin-top: 10px; }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <h2 id="tituloCentro">✨ Cargando centro...</h2>
+  <div id="infoPremio" class="premio-box hidden"></div>
+
+  <div id="paso1" class="hidden">
+    <p>Para activar tu tarjeta de 7 sellos y llevarte tu <strong>primer sello gratis</strong>, déjanos una reseña en Google:</p>
+    <button class="btn" onclick="irAResena()">1. Dejar Reseña en Google ⭐</button>
+    <div id="registroForm" class="hidden">
+      <p style="margin-top:20px;">¡Gracias! Ahora crea tu tarjeta:</p>
+      <input type="text" id="nombre" placeholder="Tu Nombre">
+      <input type="tel" id="telefono" placeholder="Tu Teléfono (ej. 600123456)">
+      <button class="btn" onclick="crearTarjeta()">2. Generar mi Tarjeta</button>
+    </div>
+    <button class="btn btn-sec" onclick="mostrarRecuperar()">Ya tengo tarjeta (ver mis sellos)</button>
+    <div id="recuperarForm" class="hidden">
+      <input type="tel" id="telRecuperar" placeholder="Introduce tu teléfono">
+      <button class="btn" onclick="recuperarTarjeta()">Ver mi Tarjeta</button>
+    </div>
+  </div>
+
+  <div id="paso2" class="hidden">
+    <h3 id="saludo"></h3>
+    <div class="grid" id="contenedorSellos"></div>
+    <p id="textoProgreso" style="font-weight:bold;"></p>
+    <p style="font-size: 12px; color: #888;">Guarda esta página en la pantalla de inicio de tu móvil para tener tu tarjeta siempre a mano.</p>
+  </div>
+</div>
+
+<div style="margin-top: 40px; font-size: 12px;">
+  <a href="#" style="color:#999;" onclick="document.getElementById('adminPanel').classList.toggle('hidden')">Acceso Centro (Añadir Sello)</a>
+  <div id="adminPanel" class="card hidden" style="margin-top:10px;">
+    <h4>Añadir Sello a Clienta</h4>
+    <input type="tel" id="telAdmin" placeholder="Teléfono de la clienta">
+    <input type="password" id="pinAdmin" placeholder="PIN del centro">
+    <button class="btn" onclick="sumarSello()">+ Añadir 1 Sello</button>
+  </div>
+</div>
+
+<script>
+  const params = new URLSearchParams(window.location.search);
+  const centroSlug = params.get('centro') || 'demo';
+  let datosCentro = null;
+
+  async function iniciar() {
+    const res = await fetch(`/api/centro/${centroSlug}`);
+    if (!res.ok) {
+      document.getElementById('tituloCentro').innerText = 'Centro no encontrado';
+      return;
+    }
+    datosCentro = await res.json();
+    document.getElementById('tituloCentro').innerText = `✨ ${datosCentro.nombre}`;
+    const premioDiv = document.getElementById('infoPremio');
+    premioDiv.innerText = `🎁 Premio al completar 7 sellos: ${datosCentro.premio}`;
+    premioDiv.classList.remove('hidden');
+
+    const telGuardado = localStorage.getItem(`tel_${centroSlug}`);
+    if (telGuardado) {
+      const resT = await fetch(`/api/tarjeta/${centroSlug}/${telGuardado}`);
+      if (resT.ok) {
+        mostrarTarjeta(await resT.json());
+        return;
+      }
+    }
+    document.getElementById('paso1').classList.remove('hidden');
+  }
+
+  function irAResena() {
+    window.open(datosCentro.google_url, '_blank');
+    setTimeout(() => {
+      document.getElementById('registroForm').classList.remove('hidden');
+    }, 2500);
+  }
+
+  function mostrarRecuperar() {
+    document.getElementById('recuperarForm').classList.toggle('hidden');
+  }
+
+  async function recuperarTarjeta() {
+    const tel = document.getElementById('telRecuperar').value;
+    const res = await fetch(`/api/tarjeta/${centroSlug}/${tel}`);
+    if (!res.ok) return alert('No encontramos ninguna tarjeta con ese teléfono.');
+    localStorage.setItem(`tel_${centroSlug}`, tel);
+    mostrarTarjeta(await res.json());
+  }
+
+  async function crearTarjeta() {
+    const nombre = document.getElementById('nombre').value;
+    const telefono = document.getElementById('telefono').value;
+    const res = await fetch('/api/registrar', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ centro_slug: centroSlug, nombre, telefono })
+    });
+    const data = await res.json();
+    if (data.error) return alert(data.error);
+    localStorage.setItem(`tel_${centroSlug}`, telefono);
+    mostrarTarjeta(data);
+  }
+
+  function mostrarTarjeta(cliente) {
+    document.getElementById('paso1').classList.add('hidden');
+    document.getElementById('paso2').classList.remove('hidden');
+    document.getElementById('saludo').innerText = `Hola, ${cliente.nombre}`;
+
+    const grid = document.getElementById('contenedorSellos');
+    grid.innerHTML = '';
+    for (let i = 1; i <= 7; i++) {
+      const div = document.createElement('div');
+      div.className = 'sello' + (i <= cliente.sellos ? ' activo' : '');
+      div.innerText = i === 7 ? '🎁' : i;
+      grid.appendChild(div);
+    }
+    document.getElementById('textoProgreso').innerText =
+      cliente.sellos >= 7 ? `¡FELICIDADES! Tienes tu premio: ${datosCentro.premio}` : `Llevas ${cliente.sellos} de 7 sellos.`;
+  }
+
+  async function sumarSello() {
+    const telefono = document.getElementById('telAdmin').value;
+    const pinAdmin = document.getElementById('pinAdmin').value;
+    const res = await fetch('/api/sellar', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ centro_slug: centroSlug, telefono, pinAdmin })
+    });
+    const data = await res.json();
+    alert(data.mensaje || data.error);
+  }
+
+  window.onload = iniciar;
+</script>
+</body>
+</html>

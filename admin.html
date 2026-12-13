@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panel Maestro - Crear Centros</title>
+  <style>
+    body { font-family: 'Segoe UI', sans-serif; background: #1e1e24; color: #f4f4f6; text-align: center; padding: 20px; }
+    .box { background: #2b2b36; max-width: 450px; margin: 20px auto; padding: 25px; border-radius: 16px; }
+    input { width: 92%; padding: 12px; margin: 8px 0; border-radius: 8px; border: 1px solid #444; background: #1e1e24; color: white; font-size: 15px; }
+    .btn { background: #10b981; color: white; border: none; padding: 14px; border-radius: 10px; font-size: 16px; font-weight: bold; width: 100%; cursor: pointer; margin-top: 10px; }
+    .qr-card { background: white; color: #111; padding: 20px; border-radius: 14px; margin-top: 20px; }
+    .hidden { display: none; }
+    a { color: #38bdf8; word-break: break-all; }
+  </style>
+</head>
+<body>
+
+<div class="box">
+  <h2>👑 Panel Maestro (Multi-Centro)</h2>
+  <p style="font-size:13px; color:#aaa;">Da de alta un nuevo centro de estética y genera su QR exclusivo al instante.</p>
+
+  <input type="password" id="clave" placeholder="Contraseña Maestra (por defecto: admin2026)">
+  <input type="text" id="nombre" placeholder="Nombre del Centro (ej. Estética Aura)">
+  <input type="text" id="slug" placeholder="Identificador corto (ej. estetica-aura)">
+  <input type="url" id="google_url" placeholder="Enlace de Reseñas de Google del centro">
+  <input type="text" id="premio" placeholder="Premio 7 sellos (ej. Higiene facial gratis)">
+  <input type="text" id="pin" placeholder="PIN para que el centro ponga sellos (ej. 4589)">
+
+  <button class="btn" onclick="crearCentro()">Crear Centro y Generar QR</button>
+
+  <div id="resultado" class="qr-card hidden">
+    <h3 id="resNombre"></h3>
+    <p style="font-size:13px;">Enlace exclusivo del centro:</p>
+    <p><a id="resLink" href="#" target="_blank"></a></p>
+    <img id="resQR" src="" alt="Código QR" style="width:220px; height:220px; margin:10px auto; display:block;">
+    <p style="font-size:12px; color:#555;">Mantén pulsada la imagen del QR para guardarla en tu móvil y enviársela al centro.</p>
+  </div>
+</div>
+
+<script>
+  async function crearCentro() {
+    const payload = {
+      clave: document.getElementById('clave').value,
+      nombre: document.getElementById('nombre').value,
+      slug: document.getElementById('slug').value,
+      google_url: document.getElementById('google_url').value,
+      premio: document.getElementById('premio').value,
+      pin: document.getElementById('pin').value
+    };
+
+    if (!payload.nombre || !payload.google_url) {
+      return alert('Por favor, rellena al menos el Nombre del centro y el enlace de Google.');
+    }
+
+    const res = await fetch('/api/superadmin/crear-centro', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+
+    const data = await res.json();
+    if (data.error) return alert(data.error);
+
+    const urlFinal = `${window.location.origin}/?centro=${data.slug}`;
+    const qrApi = `https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=${encodeURIComponent(urlFinal)}`;
+
+    document.getElementById('resNombre').innerText = payload.nombre;
+    const linkEl = document.getElementById('resLink');
+    linkEl.href = urlFinal;
+    linkEl.innerText = urlFinal;
+    document.getElementById('resQR').src = qrApi;
+    document.getElementById('resultado').classList.remove('hidden');
+  }
+</script>
+</body>
+</html>
